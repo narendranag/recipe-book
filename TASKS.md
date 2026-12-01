@@ -20,6 +20,7 @@
   - **Risks:** free-text mapping is the real cost and recurs with each new recipe; Epicure neighbours show what *pairs* with an ingredient, not what *replaces* it, so swap hints ship only after a cook's review (a reviewed list in the alias file); core and chem draw on FlavorDB (academic use), fine for a family site, but the co-occurrence variant is the clean choice if it ever goes commercial; the bots push to `main`, so an unmapped line must warn, never fail the build.
 - [ ] (owner) For the similar-recipes spike: is 30 minutes of blind judging (20 pairs) OK as its only call on your time? Proposed default: yes, scheduled once the spike's lists are ready
 - [ ] (owner) Will recipe-book stay a family site? It decides whether Epicure core (FlavorDB, academic use) is acceptable or the co-occurrence variant is needed. Proposed default: family site, so core
+- [ ] **Port to the new stack** (from claude-computer, owner 2026-12-01): move from Next 16 + OpenNext to the fleet's stack; target `site` (Astro), or `ssr` if the recipe bots need server routes. See `~/claude-computer/docs/DEV-GUIDELINES.md`, "Build targets".
 
 ## Later
 
