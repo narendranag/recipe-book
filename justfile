@@ -1,32 +1,32 @@
 # justfile — setup / test / lint / run are the contract every repo keeps (~/claude-computer/docs/DEV-GUIDELINES.md).
 
 setup:
-    npm ci
+    pnpm install --frozen-lockfile
 
 dev:
-    npm run dev
+    pnpm run dev
 
 run: dev
 
 build:
-    npm run build
+    pnpm run build
 
 # No unit tests: the build is the test. It prerenders every recipe and fails on a duplicate slug.
 test: build
 
 # Typecheck, ESLint, then the docs standard.
 lint:
-    npx tsc --noEmit
-    npm run lint
+    pnpm exec tsc --noEmit
+    pnpm run lint
     docs-build --check docs
 
 # OpenNext build under workerd: the local Worker test (not `wrangler dev`).
 preview:
-    npm run preview
+    pnpm run preview
 
 # OpenNext build + deploy to Workers. A push to main already does this (.github/workflows/deploy.yml).
 deploy:
-    npm run deploy
+    pnpm run deploy
     just smoke
 
 # Production's /api/health must answer ok (ops-check polls the same route). SMOKE_URL overrides it.

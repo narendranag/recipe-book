@@ -3,10 +3,10 @@
 UV_RUN = uv run --with pyyaml --with beautifulsoup4 --with html2text --with requests --with httpx
 
 dev:
-	npm run dev
+	pnpm run dev
 
 build:
-	npm run build
+	pnpm run build
 
 sync-youtube:
 	cd scripts && $(UV_RUN) python ingest_youtube.py

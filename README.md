@@ -17,8 +17,8 @@ A curated family recipe website inspired by NYT Cooking. Built with Next.js, dep
 ## Getting Started
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
@@ -58,6 +58,6 @@ tags: ["tag1", "tag2"]
 
 ## Deployment
 
-Deployed on Cloudflare Workers via OpenNext; `.github/workflows/deploy.yml` deploys on every push to `main` (`npm run deploy` by hand). A GitHub Action runs weekly to sync new YouTube recipes.
+Deployed on Cloudflare Workers via OpenNext; `.github/workflows/deploy.yml` deploys on every push to `main` (`pnpm run deploy` by hand). A GitHub Action runs weekly to sync new YouTube recipes.
 
 Add `YOUTUBE_PLAYLIST_URL` as a GitHub repo secret for automated syncing.

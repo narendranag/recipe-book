@@ -13,15 +13,15 @@
 
 ## What's here
 
-- Next.js 16 App Router + Tailwind 4, npm (not pnpm). Pages: `/`, `/recipe/[slug]`, `/category/[category]`, all statically generated (`generateStaticParams`).
+- Next.js 16 App Router + Tailwind 4, pnpm (from npm on 2026-12-01). Pages: `/`, `/recipe/[slug]`, `/category/[category]`, all statically generated (`generateStaticParams`).
 - Recipes are MDX front matter in `content/recipes/{youtube,notes}/` (51 files, 51 pages, as of 2026-10-24; a duplicate slug fails the build), read with `fs` in `src/lib/recipes.ts` at build time. Thumbnails live in `public/images/recipes/`. Search is client-side Fuse.js.
 - No database, no runtime env vars, no auth.
 
 ## Run
 
-`just setup|test|lint|run` (also `build`, `preview`, `deploy`) wrap the npm scripts: `npm install` · `npm run dev` (http://localhost:3000) · `npm run build` · `npm run lint` · `npm run preview` (OpenNext build under workerd) · `npm run deploy` (OpenNext build + deploy to Workers)
+`just setup|test|lint|run` (also `build`, `preview`, `deploy`) wrap the package scripts: `pnpm install` · `pnpm run dev` (http://localhost:3000) · `pnpm run build` · `pnpm run lint` · `pnpm run preview` (OpenNext build under workerd) · `pnpm run deploy` (OpenNext build + deploy to Workers)
 
-npm 11 gates install scripts: `allowScripts` in `package.json` pins `esbuild` and `workerd` by version, so after a bump run `npm install-scripts approve esbuild workerd`.
+pnpm runs build scripts only for the packages `allowBuilds` in `pnpm-workspace.yaml` lists true (`esbuild`, `workerd`); a new one fails `pnpm install` until it is listed.
 
 ## Adding recipes
 
@@ -43,7 +43,7 @@ Every push to `main` deploys, including the bots' recipe commits, so a broken MD
 ## Gotchas
 
 - `next dev` writes `AGENTS.md` at the root (Next's agent rules) and re-creates it if it is deleted; it is committed on purpose.
-- Test the Worker locally with `npm run preview`, not `wrangler dev` after a build. The prerendered pages only reach `.open-next/assets` at preview/deploy time (OpenNext's populate-cache step).
+- Test the Worker locally with `pnpm run preview`, not `wrangler dev` after a build. The prerendered pages only reach `.open-next/assets` at preview/deploy time (OpenNext's populate-cache step).
 - To check a deploy, request every route in `.next/prerender-manifest.json` and expect 200 (65 real routes as of 2026-10-24; `/_not-found` 404 and `/_global-error` 500 are Next's own and expected). Keys can hold non-ASCII characters, so encode them once: `encodeURI(decodeURI(key))`.
 - Route params can arrive percent-encoded. Pages decode them with `decodeParam` (`src/lib/recipes.ts`), and `generateStaticParams` must return raw values, never pre-encoded ones.
 - A badly formed URL (`/recipe/%E0%A4`) returns 500 from Next's router before page code runs. Vercel did the same.

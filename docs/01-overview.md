@@ -35,7 +35,7 @@ Apple Notes "Recipes" ─ingest_notes.py┘                                     
 
 | Part        | Where                                                         |
 | ----------- | ------------------------------------------------------------- |
-| Framework   | Next.js 16 App Router, Tailwind 4, npm                        |
+| Framework   | Next.js 16 App Router, Tailwind 4, pnpm                       |
 | Pages       | `/`, `/recipe/[slug]`, `/category/[category]`, all prerendered with `generateStaticParams` |
 | Data        | `src/lib/recipes.ts`, reading `content/recipes/` at build time |
 | Search      | Fuse.js in the browser (`src/components/SearchBar.tsx`)       |

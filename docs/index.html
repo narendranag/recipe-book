@@ -274,7 +274,7 @@ Apple Notes &quot;Recipes&quot; ─ingest_notes.py┘                           
 <tbody>
 <tr>
 <td>Framework</td>
-<td>Next.js 16 App Router, Tailwind 4, npm</td>
+<td>Next.js 16 App Router, Tailwind 4, pnpm</td>
 </tr>
 <tr>
 <td>Pages</td>
@@ -540,7 +540,7 @@ recipe needs a rebuild.</p>
 <h2 id="deploy-how-a-change-reaches-production">How a change reaches
 production</h2>
 <p><code>.github/workflows/deploy.yml</code> runs
-<code>npm run deploy</code> on every push to <code>main</code>, using
+<code>pnpm run deploy</code> on every push to <code>main</code>, using
 the repo secrets <code>CLOUDFLARE_API_TOKEN</code> and
 <code>CLOUDFLARE_ACCOUNT_ID</code>. The sync bots push to
 <code>main</code> too (see <a href="#recipes-the-sources">The
@@ -548,8 +548,8 @@ sources</a>), so their recipes deploy without review. Work that isn't
 ready goes on a branch.</p>
 <h2 id="deploy-commands">Commands</h2>
 <p>The <code>justfile</code> wraps these: <code>just setup</code>
-(<code>npm ci</code>), <code>just test</code> (the build),
-<code>just lint</code> (<code>tsc --noEmit</code>, ESLint,
+(<code>pnpm install --frozen-lockfile</code>), <code>just test</code>
+(the build), <code>just lint</code> (<code>tsc --noEmit</code>, ESLint,
 <code>docs-build --check docs</code>), <code>just run</code>,
 <code>just build</code>, <code>just preview</code>,
 <code>just deploy</code> (then <code>just smoke</code>),
@@ -588,35 +588,35 @@ or every error arrives twice.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>npm run dev</code></td>
+<td><code>pnpm run dev</code></td>
 <td>Next dev server at http://localhost:3000</td>
 </tr>
 <tr>
-<td><code>npm run build</code></td>
+<td><code>pnpm run build</code></td>
 <td>Next build; fails on a duplicate slug</td>
 </tr>
 <tr>
-<td><code>npm run lint</code></td>
+<td><code>pnpm run lint</code></td>
 <td>ESLint</td>
 </tr>
 <tr>
-<td><code>npm run preview</code></td>
+<td><code>pnpm run preview</code></td>
 <td>OpenNext build run under workerd, the local Worker test</td>
 </tr>
 <tr>
-<td><code>npm run deploy</code></td>
+<td><code>pnpm run deploy</code></td>
 <td>OpenNext build and deploy to Workers</td>
 </tr>
 </tbody>
 </table></div>
-<p>Test the Worker with <code>npm run preview</code>, not
+<p>Test the Worker with <code>pnpm run preview</code>, not
 <code>wrangler dev</code> after a build: prerendered pages only reach
 <code>.open-next/assets</code> in OpenNext's populate-cache step, which
 preview and deploy run.</p>
-<p>npm 11 gates install scripts. <code>allowScripts</code> in
-<code>package.json</code> pins <code>esbuild</code> and
-<code>workerd</code> by version, so after bumping either run
-<code>npm install-scripts approve esbuild workerd</code>.</p>
+<p>pnpm runs build scripts only for the packages
+<code>allowBuilds</code> in <code>pnpm-workspace.yaml</code> lists true
+(<code>esbuild</code>, <code>workerd</code>); a new one fails
+<code>pnpm install</code> until it is listed.</p>
 <h2 id="deploy-checking-a-deploy">Checking a deploy</h2>
 <p>Request every route key in <code>.next/prerender-manifest.json</code>
 and expect 200. Keys can hold non-ASCII characters, so encode each once

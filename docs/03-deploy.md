@@ -32,11 +32,11 @@ Pages read `fs` at build time and would fail if rendered per request, which is w
 
 ## How a change reaches production
 
-`.github/workflows/deploy.yml` runs `npm run deploy` on every push to `main`, using the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The sync bots push to `main` too (see [The sources](02-recipes.md#the-sources)), so their recipes deploy without review. Work that isn't ready goes on a branch.
+`.github/workflows/deploy.yml` runs `pnpm run deploy` on every push to `main`, using the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The sync bots push to `main` too (see [The sources](02-recipes.md#the-sources)), so their recipes deploy without review. Work that isn't ready goes on a branch.
 
 ## Commands
 
-The `justfile` wraps these: `just setup` (`npm ci`), `just test` (the build), `just lint` (`tsc --noEmit`, ESLint, `docs-build --check docs`), `just run`, `just build`, `just preview`, `just deploy` (then `just smoke`), `just smoke`.
+The `justfile` wraps these: `just setup` (`pnpm install --frozen-lockfile`), `just test` (the build), `just lint` (`tsc --noEmit`, ESLint, `docs-build --check docs`), `just run`, `just build`, `just preview`, `just deploy` (then `just smoke`), `just smoke`.
 
 ## Health check
 
@@ -46,17 +46,17 @@ The `justfile` wraps these: `just setup` (`npm ci`), `just test` (the build), `j
 
 Errors go to crashyard (https://crashyard.marain.space, project `recipe-book`), the fleet's error tracker. The Worker uses it as its Tail Worker (`tail_consumers` in `wrangler.jsonc`, since 2026-11-24), so any run that throws or is stopped for CPU or memory becomes an issue there. A run that succeeds sends nothing. There is no Sentry SDK. If one is added later (for browser errors or source maps), turn off crashyard's tail reporting with `crashyard project set recipe-book --no-worker-exceptions`, or every error arrives twice.
 
-| Command           | Does                                                     |
-| ----------------- | -------------------------------------------------------- |
-| `npm run dev`     | Next dev server at http://localhost:3000                 |
-| `npm run build`   | Next build; fails on a duplicate slug                    |
-| `npm run lint`    | ESLint                                                   |
-| `npm run preview` | OpenNext build run under workerd, the local Worker test  |
-| `npm run deploy`  | OpenNext build and deploy to Workers                     |
+| Command            | Does                                                     |
+| ------------------ | -------------------------------------------------------- |
+| `pnpm run dev`     | Next dev server at http://localhost:3000                 |
+| `pnpm run build`   | Next build; fails on a duplicate slug                    |
+| `pnpm run lint`    | ESLint                                                   |
+| `pnpm run preview` | OpenNext build run under workerd, the local Worker test  |
+| `pnpm run deploy`  | OpenNext build and deploy to Workers                     |
 
-Test the Worker with `npm run preview`, not `wrangler dev` after a build: prerendered pages only reach `.open-next/assets` in OpenNext's populate-cache step, which preview and deploy run.
+Test the Worker with `pnpm run preview`, not `wrangler dev` after a build: prerendered pages only reach `.open-next/assets` in OpenNext's populate-cache step, which preview and deploy run.
 
-npm 11 gates install scripts. `allowScripts` in `package.json` pins `esbuild` and `workerd` by version, so after bumping either run `npm install-scripts approve esbuild workerd`.
+pnpm runs build scripts only for the packages `allowBuilds` in `pnpm-workspace.yaml` lists true (`esbuild`, `workerd`); a new one fails `pnpm install` until it is listed.
 
 ## Checking a deploy
 
