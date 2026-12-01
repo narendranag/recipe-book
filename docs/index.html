@@ -546,6 +546,13 @@ the repo secrets <code>CLOUDFLARE_API_TOKEN</code> and
 <code>main</code> too (see <a href="#recipes-the-sources">The
 sources</a>), so their recipes deploy without review. Work that isn't
 ready goes on a branch.</p>
+<p>CI is <code>.github/workflows/ci.yml</code> (fleet-ci 2, from
+<code>ci-sync .</code>, adapted to this repo): the test-change check,
+lint, typecheck and the build, on any push or pull request that changes
+more than Markdown or <code>docs/</code>. <code>just deploy</code>
+refuses unless that run is green for the commit
+(<code>scripts/ci-green.sh</code>). <code>just setup</code> turns on the
+pre-push and gitleaks hooks in <code>.githooks/</code>.</p>
 <h2 id="deploy-commands">Commands</h2>
 <p>The <code>justfile</code> wraps these: <code>just setup</code>
 (<code>pnpm install --frozen-lockfile</code>), <code>just test</code>

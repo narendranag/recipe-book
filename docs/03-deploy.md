@@ -34,6 +34,8 @@ Pages read `fs` at build time and would fail if rendered per request, which is w
 
 `.github/workflows/deploy.yml` runs `pnpm run deploy` on every push to `main`, using the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The sync bots push to `main` too (see [The sources](02-recipes.md#the-sources)), so their recipes deploy without review. Work that isn't ready goes on a branch.
 
+CI is `.github/workflows/ci.yml` (fleet-ci 2, from `ci-sync .`, adapted to this repo): the test-change check, lint, typecheck and the build, on any push or pull request that changes more than Markdown or `docs/`. `just deploy` refuses unless that run is green for the commit (`scripts/ci-green.sh`). `just setup` turns on the pre-push and gitleaks hooks in `.githooks/`.
+
 ## Commands
 
 The `justfile` wraps these: `just setup` (`pnpm install --frozen-lockfile`), `just test` (the build), `just lint` (`tsc --noEmit`, ESLint, `docs-build --check docs`), `just run`, `just build`, `just preview`, `just deploy` (then `just smoke`), `just smoke`.

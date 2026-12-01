@@ -2,11 +2,12 @@
 
 ## Now
 
-- [ ] **Run `ci-sync .`** (fleet-ci 1; fleet rule, owner 2026-11-30; first task): brings this repo's CI to `~/claude-computer/docs/CI.md`: content starts no run, one job with `@critical` E2E, the deploy gate (`just deploy` ships only `main` CI vouches for, and runs the full E2E suite on the Mac), the pre-push hook and Dependabot's grouped config. Then `just setup` (turns the hooks on), merge any `*.fleet-ci-new` by hand, add the justfile lines it lists, and tag the critical-path tests `@critical`. Commit `ci: fleet-ci 1 (ci-sync)` and push. Check that a content-only push starts no run. Last, `gh api -X PUT repos/narendranag/recipe-book/automated-security-fixes`. The testing standard (`testing` skill) applies to the tests from here on.
 - [ ] **Resume here:** nothing half done. `/api/health` and Next.js 16.4.6 are live (05ee2d6). Waiting on the owner's OK for the Epicure similar-recipes plan (`## Next`) and its two `(owner)` questions. On OK, run the spike in `~/projects/explore/epicure/epicure.md` §Spike (branch `later-2026-10-24` of `narendranag/explore`) in a scratch venv on mini, writing nothing into this repo
 
 ## Next
 
+- [ ] **E2E for fleet-ci:** no Playwright suite yet, so `ci.yml` runs lint, typecheck and the build only, and `just deploy` has `ci-green.sh` but no `scripts/e2e-deploy.sh` step or `e2e-full` recipe. Add a few `@critical` tests (home, a recipe page, a category, search), then the template's Playwright steps in `ci.yml` and the e2e lines `ci-sync .` lists for the justfile.
+- [ ] **Three moderate advisories left** (2026-12-01): glob 13.0.6 (fixed in 14) and minimatch 10.2.6 (fixed in 11), both under `@opennextjs/cloudflare`. Each needs a major bump of a transitive package, so wait for OpenNext to move; drop the matching `overrides` in `pnpm-workspace.yaml` as parents catch up.
 - [ ] "Similar recipes" and "swap this ingredient" on recipe pages, from Epicure ingredient embeddings computed at build time — plan ready, owner's OK. The owner asked for it on 2026-10-24 (their answer to Q1 of the Epicure explore). Background: `~/projects/explore/epicure/epicure.md` (branch `later-2026-10-24` of `narendranag/explore`), §Applicability and §Spike; read it there.
   - **What:** a "Similar recipes" row (top 5) on each `/recipe/[slug]` page, and per-ingredient swap hints. Both precomputed into static JSON; nothing runs per request, and the Worker and the site's runtime are unchanged.
   - **Step 1, spike (the note's §Spike, 5 h operator time, 0 USD):** Epicure core vs all-MiniLM-L6-v2 on the 51 recipes, in a scratch venv on mini, writing nothing into this repo. The owner judges 20 pairs blind (30 min). Kill it if coverage stays under 70 % after 60 min of mapping. The note's decision tree (adopt / trial / watch / skip) decides whether step 2 happens.
@@ -26,6 +27,7 @@
 
 ## Done
 
+- [x] ci-sync . to fleet-ci 2 (2026-12-01): pnpm instead of npm, `ci.yml` adapted (no suites yet), hooks, Dependabot config; the 16 high Dependabot alerts fixed with pnpm overrides, security updates on.
 - [x] 2026-11-24 Worker reports errors to crashyard as its Tail Worker (crashyard brain's brief): `tail_consumers` in `wrangler.jsonc` (0c285ae), deploy run 45325092582 green at 04:17Z with crashyard listed as a tail consumer, `just smoke` ok; reported to the crashyard session
 
 - [x] 2026-11-22 Upgraded `next` and `eslint-config-next` 16.4.2 → 16.4.6 for 7 moderate advisories (owner's OK); 66/66 routes 200 under `just preview`; deploy run 45039385077 green, 65/65 routes 200 and `just smoke` ok on recipes.nag.family. 21 other `npm audit` advisories remain, all in build tooling (opennext, wrangler, eslint deps)

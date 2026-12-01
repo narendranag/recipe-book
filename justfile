@@ -2,6 +2,7 @@
 
 setup:
     pnpm install --frozen-lockfile
+    git config core.hooksPath .githooks
 
 dev:
     pnpm run dev
@@ -12,11 +13,12 @@ build:
     pnpm run build
 
 # No unit tests: the build is the test. It prerenders every recipe and fails on a duplicate slug.
-test: build
+test:
+    heavy -- pnpm test
 
 # Typecheck, ESLint, then the docs standard.
 lint:
-    pnpm exec tsc --noEmit
+    pnpm typecheck
     pnpm run lint
     docs-build --check docs
 
@@ -25,7 +27,9 @@ preview:
     pnpm run preview
 
 # OpenNext build + deploy to Workers. A push to main already does this (.github/workflows/deploy.yml).
+# Refuses unless `ci` is green on main for this commit. No E2E suite yet, so no scripts/e2e-deploy.sh step.
 deploy:
+    scripts/ci-green.sh
     pnpm run deploy
     just smoke
 

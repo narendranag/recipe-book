@@ -36,6 +36,7 @@ pnpm runs build scripts only for the packages `allowBuilds` in `pnpm-workspace.y
   - `public/_headers` marks `/_next/static/*` immutable. `wrangler.jsonc` has no secrets, because the site needs none.
   - Errors go to crashyard (project `recipe-book`) as the Worker's Tail Worker (`tail_consumers`, 2026-11-24). There is no Sentry SDK; adding one means `crashyard project set recipe-book --no-worker-exceptions`.
   - `.github/workflows/deploy.yml` deploys on push to `main` (repo secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`).
+  - CI is fleet-ci 2 (`.github/workflows/ci.yml`, from `ci-sync .`, adapted): test-change check, lint, typecheck and the build; no unit or E2E suite yet. `just deploy` refuses unless `ci` is green for the commit (`scripts/ci-green.sh`). `just setup` turns on the pre-push and gitleaks hooks. Security fixes for transitive packages are `overrides` in `pnpm-workspace.yaml`.
 - Vercel is retired: the `recipe-book` project was deleted on 2026-10-21, so there is no Vercel fallback.
 
 Every push to `main` deploys, including the bots' recipe commits, so a broken MDX file breaks production.
