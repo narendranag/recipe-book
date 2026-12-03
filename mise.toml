@@ -1,0 +1,3 @@
+# Pins the runtime (mise): `mise install` once. pnpm's version is pinned in package.json (packageManager).
+[tools]
+node = "24"
