@@ -26,7 +26,7 @@ pnpm runs build scripts only for the packages `allowBuilds` in `pnpm-workspace.y
 ## Adding recipes
 
 - **YouTube:** `make sync-youtube`, then `make rewrite` (Claude cleans titles, ingredients and steps). GitHub Action `sync-recipes.yml` does both weekly (Mon 06:00 UTC) and commits to `main`. Repo secrets: `YOUTUBE_PLAYLIST_URL`, `YOUTUBE_API_KEY`, `ANTHROPIC_API_KEY`.
-- **Apple Notes:** `make sync-notes` (osascript export of the "Recipes" folder → MDX), or `scripts/sync-notes.sh` under launchd. It commits and pushes on its own.
+- **Apple Notes:** `make sync-notes` (osascript export of the "Recipes" folder → MDX), or `scripts/sync-notes.sh`, which commits and pushes on its own. Both run by hand on the Studio (it needs Apple Notes); no launchd job runs them on any machine.
 - **By hand:** an MDX file in `content/recipes/manual/` (README has the front matter).
 
 ## Deploy

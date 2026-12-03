@@ -448,8 +448,9 @@ parsed from its description, thumbnail saved</td>
 <code>scripts/export_notes.applescript</code> exports the Apple Notes
 "Recipes" folder, <code>scripts/ingest_notes.py</code> writes the
 files</td>
-<td>By hand, or <code>scripts/sync-notes.sh</code> under launchd, which
-also rewrites, commits and pushes</td>
+<td>By hand on the Studio: <code>make sync-notes</code>, or
+<code>scripts/sync-notes.sh</code>, which also rewrites, commits and
+pushes. No machine runs it on a schedule (no launchd job)</td>
 </tr>
 <tr>
 <td><code>manual</code></td>
@@ -569,7 +570,7 @@ pre-push and gitleaks hooks in <code>.githooks/</code>.</p>
 request; it reads nothing, because the site has no database, secrets or
 runtime env. The sha is baked in at build by <code>next.config.ts</code>
 (<code>GITHUB_SHA</code> in CI, <code>git rev-parse HEAD</code>
-locally). <code>ops-check</code> polls it hourly on mini;
+locally). <code>ops-check</code> polls it hourly on the Studio;
 <code>just smoke</code> checks it on production, or on
 <code>SMOKE_URL</code> (for example
 <code>SMOKE_URL=http://localhost:8787 just smoke</code> against

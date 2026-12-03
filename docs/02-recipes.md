@@ -43,7 +43,7 @@ A recipe is an `.mdx` file in `content/recipes/youtube/`, `content/recipes/notes
 | Source    | How a recipe arrives                                                                                       | Runs                                         |
 | --------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | `youtube` | `make sync-youtube` (`scripts/ingest_youtube.py`): one file per playlist video, parsed from its description, thumbnail saved | Weekly in `.github/workflows/sync-recipes.yml`, Monday 06:00 UTC, which also rewrites and commits to `main` |
-| `notes`   | `make sync-notes`: `scripts/export_notes.applescript` exports the Apple Notes "Recipes" folder, `scripts/ingest_notes.py` writes the files | By hand, or `scripts/sync-notes.sh` under launchd, which also rewrites, commits and pushes |
+| `notes`   | `make sync-notes`: `scripts/export_notes.applescript` exports the Apple Notes "Recipes" folder, `scripts/ingest_notes.py` writes the files | By hand on the Studio: `make sync-notes`, or `scripts/sync-notes.sh`, which also rewrites, commits and pushes. No machine runs it on a schedule (no launchd job) |
 | `manual`  | A file written by hand in `content/recipes/manual/`                                                        | By hand                                      |
 
 The YouTube sync knows a video by its `youtubeVideoId`, so renaming a YouTube file is safe. It also deletes the file of any video that has left the playlist. The Notes sync knows a note by the file `notes/<slugified title>.mdx`, so renaming a Notes file makes the next sync add it again.

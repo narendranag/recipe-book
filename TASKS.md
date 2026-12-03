@@ -2,7 +2,8 @@
 
 ## Now
 
-- [ ] **Resume here:** nothing half done. `/api/health` and Next.js 16.4.6 are live (05ee2d6). Waiting on the owner's OK for the Epicure similar-recipes plan (`## Next`) and its two `(owner)` questions. On OK, run the spike in `~/projects/explore/epicure/epicure.md` §Spike (branch `later-2026-10-24` of `narendranag/explore`) in a scratch venv on mini, writing nothing into this repo
+- [x] **After the move to the Studio** (claude-computer, 2026-12-03, from the system map): docs/03-deploy.md:45 (and docs/index.html:572) says ops-check polls hourly on mini; it runs on the Studio; TASKS.md:13 says the spike runs in a scratch venv on mini: say the Studio; scripts/sync-notes.sh (`make sync-notes`) needs Apple Notes and a launchd job, and no machine has one: record where it runs. The Studio is the primary since 2026-12-02; mini and air are thin clients.
+- [ ] **Resume here:** nothing half done. `/api/health` and Next.js 16.4.6 are live (05ee2d6). Waiting on the owner's OK for the Epicure similar-recipes plan (`## Next`) and its two `(owner)` questions. On OK, run the spike in `~/projects/explore/epicure/epicure.md` §Spike (branch `later-2026-10-24` of `narendranag/explore`) in a scratch venv on the Studio, writing nothing into this repo
 
 ## Next
 
@@ -10,7 +11,7 @@
 - [ ] **Three moderate advisories left** (2026-12-01): glob 13.0.6 (fixed in 14) and minimatch 10.2.6 (fixed in 11), both under `@opennextjs/cloudflare`. Each needs a major bump of a transitive package, so wait for OpenNext to move; drop the matching `overrides` in `pnpm-workspace.yaml` as parents catch up.
 - [ ] "Similar recipes" and "swap this ingredient" on recipe pages, from Epicure ingredient embeddings computed at build time — plan ready, owner's OK. The owner asked for it on 2026-10-24 (their answer to Q1 of the Epicure explore). Background: `~/projects/explore/epicure/epicure.md` (branch `later-2026-10-24` of `narendranag/explore`), §Applicability and §Spike; read it there.
   - **What:** a "Similar recipes" row (top 5) on each `/recipe/[slug]` page, and per-ingredient swap hints. Both precomputed into static JSON; nothing runs per request, and the Worker and the site's runtime are unchanged.
-  - **Step 1, spike (the note's §Spike, 5 h operator time, 0 USD):** Epicure core vs all-MiniLM-L6-v2 on the 51 recipes, in a scratch venv on mini, writing nothing into this repo. The owner judges 20 pairs blind (30 min). Kill it if coverage stays under 70 % after 60 min of mapping. The note's decision tree (adopt / trial / watch / skip) decides whether step 2 happens.
+  - **Step 1, spike (the note's §Spike, 5 h operator time, 0 USD):** Epicure core vs all-MiniLM-L6-v2 on the 51 recipes, in a scratch venv on the Studio, writing nothing into this repo. The owner judges 20 pairs blind (30 min). Kill it if coverage stays under 70 % after 60 min of mapping. The note's decision tree (adopt / trial / watch / skip) decides whether step 2 happens.
   - **Step 2, build (only on "adopt"):**
     - `scripts/similar_recipes.py`: normalises each `ingredients` line (lowercase, strip quantities and units, exact then fuzzy match to Epicure's 1,790 names, then `scripts/ingredient_aliases.yaml`). It averages each recipe's vectors, ranks by cosine and writes `src/data/similar.json` (slug → top 5, ingredient → nearest names), which is committed. It prints unmapped lines. `make similar`; `sync-recipes.yml` and `sync-notes.sh` run it after `rewrite_recipes.py`.
     - Epicure files are fetched into a git-ignored cache by the script, not committed. `similar.json` is the only artefact.

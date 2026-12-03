@@ -42,7 +42,7 @@ The `justfile` wraps these: `just setup` (`pnpm install --frozen-lockfile`), `ju
 
 ## Health check
 
-`GET /api/health` (`src/app/api/health/route.ts`) answers 200 `{"ok": true, "version": "<git sha>"}` with `Cache-Control: no-store`. It is the one route rendered per request; it reads nothing, because the site has no database, secrets or runtime env. The sha is baked in at build by `next.config.ts` (`GITHUB_SHA` in CI, `git rev-parse HEAD` locally). `ops-check` polls it hourly on mini; `just smoke` checks it on production, or on `SMOKE_URL` (for example `SMOKE_URL=http://localhost:8787 just smoke` against `just preview`).
+`GET /api/health` (`src/app/api/health/route.ts`) answers 200 `{"ok": true, "version": "<git sha>"}` with `Cache-Control: no-store`. It is the one route rendered per request; it reads nothing, because the site has no database, secrets or runtime env. The sha is baked in at build by `next.config.ts` (`GITHUB_SHA` in CI, `git rev-parse HEAD` locally). `ops-check` polls it hourly on the Studio; `just smoke` checks it on production, or on `SMOKE_URL` (for example `SMOKE_URL=http://localhost:8787 just smoke` against `just preview`).
 
 ## Errors
 
