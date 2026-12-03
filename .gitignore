@@ -50,3 +50,11 @@ __pycache__/
 /.open-next/
 /.wrangler/
 .dev.vars*
+
+# brain files, kept out of this public repo (owner, 2026-12-03)
+/CLAUDE.md
+/TASKS.md
+/DECISIONS.md
+/work/
+/.activity/
+/.dashboard/
