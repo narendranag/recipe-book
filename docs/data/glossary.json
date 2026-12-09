@@ -17,6 +17,6 @@
   },
   {
     "term": "Worker",
-    "definition": "The Cloudflare Worker `recipe-book` that serves the site, built with OpenNext"
+    "definition": "The Cloudflare Worker `recipe-book` that serves the site, built with vinext"
   }
 ]

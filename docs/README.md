@@ -37,7 +37,7 @@ recipe-book is Nag Family Recipes, a NYT Cooking–style recipe site for the fam
 | Slug    | A recipe's URL name, `/recipe/<slug>`; unique across every source folder                                  |
 | Source  | Where a recipe came from: `youtube`, `notes` or `manual`, and the folder it lives in                      |
 | Rewrite | The pass by `scripts/rewrite_recipes.py` in which Claude cleans a new recipe's title, ingredients and steps |
-| Worker  | The Cloudflare Worker `recipe-book` that serves the site, built with OpenNext                             |
+| Worker  | The Cloudflare Worker `recipe-book` that serves the site, built with vinext                             |
 
 ## Ways to read these documents
 

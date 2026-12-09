@@ -56,7 +56,7 @@
       "order": 1,
       "summary": "What the recipe site is, how it is put together, and what is in and out of scope.",
       "status": "stable",
-      "updated": "2026-10-24",
+      "updated": "2026-12-09",
       "audience": [
         "everyone"
       ],
@@ -151,7 +151,7 @@
       "order": 3,
       "summary": "How the site is hosted on Cloudflare Workers, how a push deploys it, and how to check a deploy.",
       "status": "stable",
-      "updated": "2026-10-24",
+      "updated": "2026-12-09",
       "audience": [
         "developers"
       ],

@@ -4,7 +4,7 @@ title: Overview
 order: 1
 summary: "What the recipe site is, how it is put together, and what is in and out of scope."
 status: stable
-updated: 2026-10-24
+updated: 2026-12-09
 audience: [everyone]
 depends_on: [index]
 related: [recipes, deploy]
@@ -28,20 +28,20 @@ YouTube playlist ──ingest_youtube.py──┐
                                       ├─▶ content/recipes/<source>/*.mdx ──rewrite_recipes.py──▶ cleaned .mdx
 Apple Notes "Recipes" ─ingest_notes.py┘                                                              │
                                                                                                      ▼
-                                   next build: src/lib/recipes.ts reads every .mdx with fs ──▶ static pages
+                       cf build (vinext): src/lib/recipes.ts bundles every .mdx ──▶ prerendered pages
                                                                                                      │
-                                                                          OpenNext ──▶ Worker recipe-book
+                                                             cf deploy ──▶ Worker recipe-book
 ```
 
 | Part        | Where                                                         |
 | ----------- | ------------------------------------------------------------- |
-| Framework   | Next.js 16 App Router, Tailwind 4, pnpm                       |
+| Framework   | Next.js 16 App Router on vinext (Vite), Tailwind 4, pnpm      |
 | Pages       | `/`, `/recipe/[slug]`, `/category/[category]`, all prerendered with `generateStaticParams` |
-| Data        | `src/lib/recipes.ts`, reading `content/recipes/` at build time |
+| Data        | `src/lib/recipes.ts`, bundling `content/recipes/` at build time |
 | Search      | Fuse.js in the browser (`src/components/SearchBar.tsx`)       |
 | Images      | `public/images/recipes/`                                      |
 | Structured data | JSON-LD on each recipe page                               |
-| Hosting     | Cloudflare Workers via OpenNext; see [03 Deploy](03-deploy.md) |
+| Hosting     | Cloudflare Workers via vinext and `cf`; see [03 Deploy](03-deploy.md) |
 
 ## Scope
 
