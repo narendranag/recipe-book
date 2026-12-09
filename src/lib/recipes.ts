@@ -11,7 +11,7 @@ const recipeSources = import.meta.glob<string>("/content/recipes/**/*.mdx", {
 });
 
 function getRecipeFiles(): [string, string][] {
-  return Object.entries(recipeSources).sort(([a], [b]) => a.localeCompare(b));
+  return Object.entries(recipeSources).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
 function basename(filePath: string): string {
@@ -19,8 +19,9 @@ function basename(filePath: string): string {
 }
 
 export function getAllRecipes(): Recipe[] {
-  const files = getRecipeFiles().map(([filePath]) => filePath);
-  const recipes = getRecipeFiles().map(([filePath, fileContents]) => {
+  const sources = getRecipeFiles();
+  const files = sources.map(([filePath]) => filePath);
+  const recipes = sources.map(([filePath, fileContents]) => {
     const { data } = matter(fileContents);
     return {
       slug: data.slug || basename(filePath),
