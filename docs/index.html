@@ -201,7 +201,7 @@ cleans a new recipe's title, ingredients and steps</td>
 <tr>
 <td>Worker</td>
 <td>The Cloudflare Worker <code>recipe-book</code> that serves the site,
-built with OpenNext</td>
+built with vinext</td>
 </tr>
 </tbody>
 </table></div>
@@ -247,7 +247,7 @@ documents</a></nav>
   <header class="doc-meta">
     <div class="chips"><span class="chip status-stable">stable</span><span class="chip">everyone</span></div>
     <p class="summary">What the recipe site is, how it is put together, and what is in and out of scope.</p>
-    <p class="meta-line">Updated 2026-10-24 &middot; Source <a href="01-overview.md">01-overview.md</a> &middot; Read first: <a href="#index">recipe-book documentation</a></p>
+    <p class="meta-line">Updated 2026-12-09 &middot; Source <a href="01-overview.md">01-overview.md</a> &middot; Read first: <a href="#index">recipe-book documentation</a></p>
   </header>
   <div class="doc-grid">
     <article><h1 id="overview-overview">Overview</h1>
@@ -261,9 +261,9 @@ ingredients, steps, times and, for videos, the embedded video.</p>
                                       ├─▶ content/recipes/&lt;source&gt;/*.mdx ──rewrite_recipes.py──▶ cleaned .mdx
 Apple Notes &quot;Recipes&quot; ─ingest_notes.py┘                                                              │
                                                                                                      ▼
-                                   next build: src/lib/recipes.ts reads every .mdx with fs ──▶ static pages
+                       cf build (vinext): src/lib/recipes.ts bundles every .mdx ──▶ prerendered pages
                                                                                                      │
-                                                                          OpenNext ──▶ Worker recipe-book</code></pre>
+                                                             cf deploy ──▶ Worker recipe-book</code></pre>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -274,7 +274,7 @@ Apple Notes &quot;Recipes&quot; ─ingest_notes.py┘                           
 <tbody>
 <tr>
 <td>Framework</td>
-<td>Next.js 16 App Router, Tailwind 4, pnpm</td>
+<td>Next.js 16 App Router on vinext (Vite), Tailwind 4, pnpm</td>
 </tr>
 <tr>
 <td>Pages</td>
@@ -284,7 +284,7 @@ Apple Notes &quot;Recipes&quot; ─ingest_notes.py┘                           
 </tr>
 <tr>
 <td>Data</td>
-<td><code>src/lib/recipes.ts</code>, reading
+<td><code>src/lib/recipes.ts</code>, bundling
 <code>content/recipes/</code> at build time</td>
 </tr>
 <tr>
@@ -302,8 +302,8 @@ Apple Notes &quot;Recipes&quot; ─ingest_notes.py┘                           
 </tr>
 <tr>
 <td>Hosting</td>
-<td>Cloudflare Workers via OpenNext; see <a href="#deploy">03
-Deploy</a></td>
+<td>Cloudflare Workers via vinext and <code>cf</code>; see <a
+href="#deploy">03 Deploy</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -501,17 +501,19 @@ renames the file when the new title gives a new slug.</p>
   <header class="doc-meta">
     <div class="chips"><span class="chip status-stable">stable</span><span class="chip">developers</span></div>
     <p class="summary">How the site is hosted on Cloudflare Workers, how a push deploys it, and how to check a deploy.</p>
-    <p class="meta-line">Updated 2026-10-24 &middot; Source <a href="03-deploy.md">03-deploy.md</a> &middot; Read first: <a href="#index">recipe-book documentation</a>, <a href="#overview">Overview</a></p>
+    <p class="meta-line">Updated 2026-12-09 &middot; Source <a href="03-deploy.md">03-deploy.md</a> &middot; Read first: <a href="#index">recipe-book documentation</a>, <a href="#overview">Overview</a></p>
   </header>
   <div class="doc-grid">
     <article><h1 id="deploy-deploy">Deploy</h1>
 <h2 id="deploy-where-it-runs">Where it runs</h2>
-<p>The Worker <code>recipe-book</code>, built with OpenNext
-(<code>@opennextjs/cloudflare</code>), serves recipes.nag.family as a
+<p>The Worker <code>recipe-book</code> serves recipes.nag.family as a
 custom domain and <a
 href="https://recipe-book.narendranag-cd1.workers.dev" target="_blank" rel="noopener">https://recipe-book.narendranag-cd1.workers.dev</a>.
-Vercel hosted the site until 2026-10-21; that project is deleted, so
-there is no fallback.</p>
+Since 2026-12-09 it is built with vinext (Next.js on Vite,
+<code>vinext</code>) and deployed with Cloudflare's <code>cf</code> CLI;
+OpenNext and Wrangler are gone, because <code>cf</code> refuses OpenNext
+builds. Vercel hosted the site until 2026-10-21; that project is
+deleted, so there is no fallback.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -521,13 +523,14 @@ there is no fallback.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>wrangler.jsonc</code></td>
-<td>The Worker, its assets, and the custom domain (<code>routes</code>,
-<code>custom_domain: true</code>); no secrets</td>
+<td><code>cloudflare.config.ts</code></td>
+<td>The Worker: name, compatibility, assets, the custom domain
+(<code>domains</code>), crashyard as Tail Worker; no secrets</td>
 </tr>
 <tr>
-<td><code>open-next.config.ts</code></td>
-<td>The static-assets incremental cache: read-only, so no ISR</td>
+<td><code>vite.config.ts</code></td>
+<td>vinext with the Static Assets response cache: every page prerendered
+at build, read-only, so no ISR</td>
 </tr>
 <tr>
 <td><code>public/_headers</code></td>
@@ -535,14 +538,18 @@ there is no fallback.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Pages read <code>fs</code> at build time and would fail if rendered
-per request, which is why the cache is the static-assets one. A new
-recipe needs a rebuild.</p>
+<p>Every page is prerendered at build time and served from Workers
+Static Assets. <code>src/lib/recipes.ts</code> bundles
+<code>content/recipes/**/*.mdx</code> into the build
+(<code>import.meta.glob</code>), since the Worker has no filesystem, so
+a page the Worker renders itself (an unknown slug, which answers 404)
+still sees every recipe. A new recipe needs a rebuild.</p>
 <h2 id="deploy-how-a-change-reaches-production">How a change reaches
 production</h2>
 <p><code>.github/workflows/deploy.yml</code> runs
-<code>pnpm run deploy</code> on every push to <code>main</code>, using
-the repo secrets <code>CLOUDFLARE_API_TOKEN</code> and
+<code>pnpm run build</code> and <code>cf deploy --prebuilt</code> on
+every push to <code>main</code>, using the repo secrets
+<code>CLOUDFLARE_API_TOKEN</code> and
 <code>CLOUDFLARE_ACCOUNT_ID</code>. The sync bots push to
 <code>main</code> too (see <a href="#recipes-the-sources">The
 sources</a>), so their recipes deploy without review. Work that isn't
@@ -579,12 +586,12 @@ locally). <code>ops-check</code> polls it hourly on the Studio;
 <p>Errors go to crashyard (<a
 href="https://crashyard.marain.space" target="_blank" rel="noopener">https://crashyard.marain.space</a>,
 project <code>recipe-book</code>), the fleet's error tracker. The Worker
-uses it as its Tail Worker (<code>tail_consumers</code> in
-<code>wrangler.jsonc</code>, since 2026-11-24), so any run that throws
-or is stopped for CPU or memory becomes an issue there. A run that
-succeeds sends nothing. There is no Sentry SDK. If one is added later
-(for browser errors or source maps), turn off crashyard's tail reporting
-with
+uses it as its Tail Worker (<code>tailConsumers</code> in
+<code>cloudflare.config.ts</code>, since 2026-11-24), so any run that
+throws or is stopped for CPU or memory becomes an issue there. A run
+that succeeds sends nothing. There is no Sentry SDK. If one is added
+later (for browser errors or source maps), turn off crashyard's tail
+reporting with
 <code>crashyard project set recipe-book --no-worker-exceptions</code>,
 or every error arrives twice.</p>
 <div class="table-wrap"><table>
@@ -597,40 +604,53 @@ or every error arrives twice.</p>
 <tbody>
 <tr>
 <td><code>pnpm run dev</code></td>
-<td>Next dev server at http://localhost:3000</td>
+<td><code>cf dev</code>: the vinext dev server in workerd at
+http://localhost:5173</td>
 </tr>
 <tr>
 <td><code>pnpm run build</code></td>
-<td>Next build; fails on a duplicate slug</td>
+<td><code>cf build</code>, then
+<code>scripts/check-prerender.mjs</code>; fails on a duplicate slug or a
+page that didn't prerender</td>
 </tr>
 <tr>
 <td><code>pnpm run lint</code></td>
 <td>ESLint</td>
 </tr>
 <tr>
+<td><code>pnpm run typecheck</code></td>
+<td><code>cf workers types</code>, then <code>tsc --noEmit</code></td>
+</tr>
+<tr>
 <td><code>pnpm run preview</code></td>
-<td>OpenNext build run under workerd, the local Worker test</td>
+<td>The build, served under workerd by <code>vite preview</code> at
+http://localhost:4173</td>
 </tr>
 <tr>
 <td><code>pnpm run deploy</code></td>
-<td>OpenNext build and deploy to Workers</td>
+<td>The build, then <code>cf deploy --prebuilt</code> (needs
+<code>CLOUDFLARE_API_TOKEN</code> and
+<code>CLOUDFLARE_ACCOUNT_ID</code>)</td>
 </tr>
 </tbody>
 </table></div>
-<p>Test the Worker with <code>pnpm run preview</code>, not
-<code>wrangler dev</code> after a build: prerendered pages only reach
-<code>.open-next/assets</code> in OpenNext's populate-cache step, which
-preview and deploy run.</p>
+<p>vinext skips a page whose render throws and still exits 0, which is
+why the build runs <code>scripts/check-prerender.mjs</code> on
+<code>dist/server/vinext-prerender.json</code>. Image URLs go through
+<code>assetUrl()</code> (<code>src/lib/url.ts</code>): some thumbnails
+have Devanagari names, React puts image URLs into a <code>Link</code>
+preload header, and a header must be ASCII.</p>
 <p>pnpm runs build scripts only for the packages
 <code>allowBuilds</code> in <code>pnpm-workspace.yaml</code> lists true
 (<code>esbuild</code>, <code>workerd</code>); a new one fails
 <code>pnpm install</code> until it is listed.</p>
 <h2 id="deploy-checking-a-deploy">Checking a deploy</h2>
-<p>Request every route key in <code>.next/prerender-manifest.json</code>
-and expect 200. Keys can hold non-ASCII characters, so encode each once
-with <code>encodeURI(decodeURI(key))</code>. A badly formed URL such as
-<code>/recipe/%E0%A4</code> returns 500 from Next's router before page
-code runs; that is expected.</p>
+<p>Request every rendered route in
+<code>dist/server/vinext-prerender.json</code> (its <code>path</code>,
+or <code>route</code> when there is no <code>path</code>) and expect
+200; <code>/404</code> answers 404 on purpose. Paths can hold non-ASCII
+characters, so encode each once with
+<code>encodeURI(decodeURI(path))</code>.</p>
 <p>The custom domain attach is refused (code 100117) while a DNS record
 Cloudflare doesn't manage exists for the hostname, and
 <code>override_existing_dns_record</code> doesn't change that.</p>

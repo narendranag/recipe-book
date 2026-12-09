@@ -3,6 +3,15 @@ allowBuilds:
   esbuild: true
   workerd: true
   unrs-resolver: false
+# cf 1.0 and the Vite plugin 2.x went GA on 2026-12-08, inside pnpm's minimum release age; pnpm added these
+# for the vinext move (2026-12-09). Drop them once the versions are older than the policy window.
+minimumReleaseAgeExclude:
+  - "@cloudflare/build-output-utils@1.0.0"
+  - "@cloudflare/config@1.0.0"
+  - "@cloudflare/runtime-types@1.0.0 || 1.0.1"
+  - "@cloudflare/vite-plugin@2.0.1"
+  - cf@1.0.0
+  - miniflare@5.20261207.0 || 5.20261207.1
 # Security fixes for transitive packages, each within its own major (Dependabot alerts, 2026-12-01).
 # Drop an entry once the parent ships the fixed version on its own.
 overrides:

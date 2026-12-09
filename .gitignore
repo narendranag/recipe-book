@@ -46,8 +46,7 @@ scripts/config.yaml
 __pycache__/
 *.pyc
 
-# OpenNext / wrangler
-/.open-next/
+# vinext / cf (also /dist/, .vinext/, .cloudflare/ below)
 /.wrangler/
 .dev.vars*
 
@@ -58,3 +57,6 @@ __pycache__/
 /work/
 /.activity/
 /.dashboard/
+/dist/
+.vinext/
+.cloudflare/

@@ -1,32 +1,30 @@
-import fs from "fs";
-import path from "path";
 import matter from "gray-matter";
 import { Recipe } from "./types";
 
-const recipesDirectory = path.join(process.cwd(), "content/recipes");
+// Every recipe file, bundled at build time as raw text (Vite's import.meta.glob). The Worker has no
+// filesystem, so content/ can't be read with fs at request time, in `cf dev` or in production.
+// A recipe added or changed still needs a rebuild and deploy.
+const recipeSources = import.meta.glob<string>("/content/recipes/**/*.mdx", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 
-function getRecipeFiles(dir: string): string[] {
-  if (!fs.existsSync(dir)) return [];
-  const files: string[] = [];
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...getRecipeFiles(fullPath));
-    } else if (entry.name.endsWith(".mdx")) {
-      files.push(fullPath);
-    }
-  }
-  return files;
+function getRecipeFiles(): [string, string][] {
+  return Object.entries(recipeSources).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+function basename(filePath: string): string {
+  return filePath.slice(filePath.lastIndexOf("/") + 1).replace(/\.mdx$/, "");
 }
 
 export function getAllRecipes(): Recipe[] {
-  const files = getRecipeFiles(recipesDirectory);
-  const recipes = files.map((filePath) => {
-    const fileContents = fs.readFileSync(filePath, "utf8");
+  const sources = getRecipeFiles();
+  const files = sources.map(([filePath]) => filePath);
+  const recipes = sources.map(([filePath, fileContents]) => {
     const { data } = matter(fileContents);
     return {
-      slug: data.slug || path.basename(filePath, ".mdx"),
+      slug: data.slug || basename(filePath),
       title: data.title || "Untitled Recipe",
       description: data.description || "",
       source: data.source || "manual",
@@ -68,11 +66,9 @@ export function getRecipeBySlug(slug: string): {
   recipe: Recipe;
   content: string;
 } | null {
-  const files = getRecipeFiles(recipesDirectory);
-  for (const filePath of files) {
-    const fileContents = fs.readFileSync(filePath, "utf8");
+  for (const [filePath, fileContents] of getRecipeFiles()) {
     const { data, content } = matter(fileContents);
-    const fileSlug = data.slug || path.basename(filePath, ".mdx");
+    const fileSlug = data.slug || basename(filePath);
     if (fileSlug === slug) {
       return {
         recipe: {

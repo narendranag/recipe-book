@@ -4,6 +4,7 @@ import { decodeParam, getAllSlugs, getRecipeBySlug } from "@/lib/recipes";
 import YouTubeEmbed from "@/components/YouTubeEmbed";
 import IngredientList from "@/components/IngredientList";
 import InstructionSteps from "@/components/InstructionSteps";
+import { assetUrl } from "@/lib/url";
 
 export async function generateStaticParams() {
   return getAllSlugs().map((slug) => ({ slug }));
@@ -142,7 +143,7 @@ export default async function RecipePage({
       {recipe.image && (
         <div className="aspect-[16/9] rounded-lg overflow-hidden mb-8 bg-light-gray">
           <img
-            src={recipe.image}
+            src={assetUrl(recipe.image)}
             alt={recipe.title}
             className="w-full h-full object-cover"
           />
