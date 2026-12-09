@@ -4,6 +4,7 @@ setup:
     pnpm install --frozen-lockfile
     git config core.hooksPath .githooks
 
+# vinext dev server in workerd (`cf dev`).
 dev:
     pnpm run dev
 
@@ -12,7 +13,7 @@ run: dev
 build:
     pnpm run build
 
-# No unit tests: the build is the test. It prerenders every recipe and fails on a duplicate slug.
+# No unit tests: the build is the test. It prerenders every page and fails on a duplicate slug or a page that didn't render.
 test:
     heavy -- pnpm test
 
@@ -22,15 +23,15 @@ lint:
     pnpm run lint
     docs-build --check docs
 
-# OpenNext build under workerd: the local Worker test (not `wrangler dev`).
+# The production build served under workerd (vite preview): the local Worker test.
 preview:
     pnpm run preview
 
-# OpenNext build + deploy to Workers. A push to main already does this (.github/workflows/deploy.yml).
+# vinext build + `cf deploy --prebuilt` to Workers. A push to main already does this (.github/workflows/deploy.yml).
 # Refuses unless `ci` is green on main for this commit. No E2E suite yet, so no scripts/e2e-deploy.sh step.
 deploy:
     scripts/ci-green.sh
-    pnpm run deploy
+    secrets exec --only CLOUDFLARE_API_TOKEN=env.cloudflare_api_token,CLOUDFLARE_ACCOUNT_ID=env.cloudflare_account_id -- pnpm run deploy
     just smoke
 
 # Production's /api/health must answer ok (ops-check polls the same route). SMOKE_URL overrides it.
