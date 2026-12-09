@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Recipe } from "@/lib/types";
+import { assetUrl } from "@/lib/url";
 
 export default function RecipeCard({ recipe }: { recipe: Recipe }) {
   return (
@@ -8,7 +9,7 @@ export default function RecipeCard({ recipe }: { recipe: Recipe }) {
         <div className="aspect-[4/3] bg-light-gray relative overflow-hidden">
           {recipe.image ? (
             <img
-              src={recipe.image}
+              src={assetUrl(recipe.image)}
               alt={recipe.title}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
