@@ -1,4 +1,4 @@
-# CI is one job (docs/CI.md), adapted from the fleet-ci 2 template for this repo: the test-change check, lint,
+# CI is one job (docs/CI.md), adapted from the fleet-ci 4 template for this repo: the test-change check, lint,
 # typecheck, then the build as the test (no unit or E2E suite yet). `just deploy` refuses unless the run named `ci`
 # is green on main for HEAD or for a commit with only content since (scripts/ci-green.sh), so keep this workflow's
 # name. Production deploys come from deploy.yml on every push to main (the recipe bots push there), not from here.
