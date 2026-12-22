@@ -13,8 +13,10 @@ run: dev
 build:
     pnpm run build
 
-# No unit tests: the build is the test. It prerenders every page and fails on a duplicate slug or a page that didn't render.
+# The YouTube sync's data-loss guard, then the build: it prerenders every page and fails on a duplicate slug or a page
+# that didn't render.
 test:
+    uv run --no-project --with pyyaml --with requests python scripts/test_ingest_youtube.py
     heavy -- pnpm test
 
 # Typecheck, ESLint, then the docs standard.
@@ -28,7 +30,7 @@ preview:
     pnpm run preview
 
 # The full local suite, run in a clean worktree of HEAD by `just verify` (scripts/verify.sh), once per code
-# fingerprint: install, types, ESLint and the docs standard, then the build, which is the test. Recipes count as code.
+# fingerprint: install, types, ESLint and the docs standard, then the sync guard test and the build. Recipes count as code.
 # No E2E suite yet: with one, add `scripts/e2e-deploy.sh --force` as the last step.
 verify-suite:
     pnpm install --frozen-lockfile

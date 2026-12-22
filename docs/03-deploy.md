@@ -34,7 +34,7 @@ Every page is prerendered at build time and served from Workers Static Assets. `
 
 `just deploy`, run by hand, is the only way to production; a push to `main` does not deploy. It goes through the local gate, `scripts/ship-gate.sh prod`: on `main`, clean, equal to `origin/main`, and with the full suite passed for this code. Then it runs the build, `cf deploy --prebuilt` and `just smoke`. `just deploy --skip-verify` skips the suite and is the owner's alone.
 
-The full suite is `just verify` (`scripts/verify.sh`): `just verify-suite` in a clean worktree of HEAD, once per code fingerprint. It runs the frozen install, typecheck, ESLint, the docs check and the build, which is the test. A pass is reused until something other than Markdown or `docs/` changes (`.github/ci/config`); recipes count as code, so a new one runs it again. There is no GitHub CI.
+The full suite is `just verify` (`scripts/verify.sh`): `just verify-suite` in a clean worktree of HEAD, once per code fingerprint. It runs the frozen install, typecheck, ESLint, the docs check, the YouTube sync's guard test and the build. A pass is reused until something other than Markdown or `docs/` changes (`.github/ci/config`); recipes count as code, so a new one runs it again. There is no GitHub CI.
 
 The weekly sync ([The sources](02-recipes.md#the-sources)) still commits to `main` from GitHub, where nothing checks it. **Those recipes go live at the next `just deploy`** (`git pull` first), and the suite refuses a broken one.
 
@@ -44,7 +44,7 @@ The gate prints `E2E_STATUS=none`, because there is no E2E suite. It is not ship
 
 ## Commands
 
-The `justfile` wraps these: `just setup` (`pnpm install --frozen-lockfile`), `just test` (the build), `just lint` (`tsc --noEmit`, ESLint, `docs-build --check docs`), `just run`, `just build`, `just preview`, `just verify`, `just deploy` (then `just smoke`), `just smoke`.
+The `justfile` wraps these: `just setup` (`pnpm install --frozen-lockfile`), `just test` (the sync guard test and the build), `just lint` (`tsc --noEmit`, ESLint, `docs-build --check docs`), `just run`, `just build`, `just preview`, `just verify`, `just deploy` (then `just smoke`), `just smoke`.
 
 ## Health check
 

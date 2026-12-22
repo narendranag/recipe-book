@@ -48,6 +48,13 @@ A recipe is an `.mdx` file in `content/recipes/youtube/`, `content/recipes/notes
 
 The YouTube sync knows a video by its `youtubeVideoId`, so renaming a YouTube file is safe. It also deletes the file of any video that has left the playlist. The Notes sync knows a note by the file `notes/<slugified title>.mdx`, so renaming a Notes file makes the next sync add it again.
 
+The YouTube sync checks everything before it writes or deletes a file. It exits non-zero, with the folder untouched, when:
+
+- any YouTube call fails (a bad key, one page, one batch of details), or the playlist comes back empty;
+- more than 3 recipes would be deleted. It prints the list. If the list is right, the owner raises the limit for one run: `gh workflow run sync-recipes.yml -f max_removals=<n>`, or `SYNC_MAX_REMOVALS=<n> make sync-youtube`.
+
+A private or deleted video that is still in the playlist keeps its recipe. After a failed fetch the workflow neither rewrites nor commits. `scripts/test_ingest_youtube.py` tests these guards, without the network, in `just test`. GitHub turns the schedule off when the repo has been quiet for 60 days; `gh workflow enable sync-recipes.yml` turns it back on.
+
 Repo secrets for the weekly sync: `YOUTUBE_PLAYLIST_URL`, `YOUTUBE_API_KEY`, `ANTHROPIC_API_KEY`.
 
 ## Slugs
@@ -61,4 +68,4 @@ A slug is unique across all three folders, because pages are routed by slug alon
 
 ## The rewrite
 
-`make rewrite` (`scripts/rewrite_recipes.py`) sends each recipe without `rewritten: true` to Claude (`claude-haiku-4-5-20251001`) with `ANTHROPIC_API_KEY`. Claude returns a clean title, description, category, cuisine, times, servings, ingredients, steps, notes and tags. The script keeps the source fields (`source`, `sourceUrl`, `youtubeVideoId`, `image`, `author`, `dateAdded`, `datePublished`), sets `rewritten: true`, and renames the file when the new title gives a new slug.
+`make rewrite` (`scripts/rewrite_recipes.py`) sends each recipe without `rewritten: true` to Claude (`claude-haiku-4-5-20251001`) with `ANTHROPIC_API_KEY`. Claude returns a clean title, description, category, cuisine, times, servings, ingredients, steps, notes and tags. The script keeps the source fields (`source`, `sourceUrl`, `youtubeVideoId`, `image`, `author`, `dateAdded`, `datePublished`), sets `rewritten: true`, and renames the file when the new title gives a new slug. A recipe whose rewrite fails waits for the next run; if every one fails, the script exits non-zero and the workflow commits nothing.

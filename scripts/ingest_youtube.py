@@ -6,7 +6,6 @@ Uses the YouTube Data API v3 for CI environments (reliable, no bot detection).
 Falls back to yt-dlp for local use if no API key is set.
 """
 
-import json
 import os
 import re
 import sys
@@ -67,53 +66,59 @@ def download_thumbnail(url: str, slug: str) -> str | None:
         return None
 
 
-def fetch_playlist_api(playlist_id: str, api_key: str) -> list[dict]:
-    """Fetch video metadata using YouTube Data API v3."""
-    videos = []
-    page_token = ""
-    base_url = "https://www.googleapis.com/youtube/v3"
+class SyncError(Exception):
+    """The run must stop with nothing written. The text is printed in public CI logs: no key, no URL."""
 
+
+def api_get(endpoint: str, api_key: str, params: dict) -> dict:
+    """One YouTube Data API call. Any failure raises SyncError; the key goes in a header, never in the URL."""
+    try:
+        resp = requests.get(
+            f"https://www.googleapis.com/youtube/v3/{endpoint}",
+            params=params,
+            headers={"X-Goog-Api-Key": api_key},
+            timeout=30,
+        )
+    except requests.RequestException as e:
+        raise SyncError(f"YouTube {endpoint}: {type(e).__name__}") from None
+    try:
+        data = resp.json()
+    except ValueError:
+        data = None
+    if resp.status_code != 200:
+        try:
+            reason = data["error"]["errors"][0]["reason"]
+        except (KeyError, IndexError, TypeError):
+            reason = "no reason given"
+        raise SyncError(f"YouTube {endpoint}: HTTP {resp.status_code} ({reason})")
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        raise SyncError(f"YouTube {endpoint}: the answer has no list of items")
+    return data
+
+
+def fetch_playlist_api(playlist_id: str, api_key: str) -> tuple[set[str], list[dict]]:
+    """Every video ID in the playlist, and the details of those that have any (YouTube Data API v3)."""
     # Step 1: Get all video IDs from the playlist
     video_ids = []
+    params = {"part": "snippet", "maxResults": 50, "playlistId": playlist_id}
     while True:
-        url = (
-            f"{base_url}/playlistItems?part=snippet&maxResults=50"
-            f"&playlistId={playlist_id}&key={api_key}"
-        )
-        if page_token:
-            url += f"&pageToken={page_token}"
-
-        resp = requests.get(url, timeout=30)
-        if resp.status_code != 200:
-            print(f"Error fetching playlist: {resp.status_code} {resp.text[:200]}")
-            return []
-
-        data = resp.json()
-        for item in data.get("items", []):
-            snippet = item["snippet"]
-            vid_id = snippet.get("resourceId", {}).get("videoId", "")
+        data = api_get("playlistItems", api_key, params)
+        for item in data["items"]:
+            vid_id = item.get("snippet", {}).get("resourceId", {}).get("videoId", "")
             if vid_id:
                 video_ids.append(vid_id)
 
-        page_token = data.get("nextPageToken", "")
-        if not page_token:
+        if not data.get("nextPageToken"):
             break
+        params["pageToken"] = data["nextPageToken"]
 
-    # Step 2: Get full video details (including description) in batches of 50
+    # Step 2: Get full video details (including description) in batches of 50.
+    # A private or deleted video has none; it is still in the playlist.
+    videos = []
     for i in range(0, len(video_ids), 50):
-        batch = video_ids[i : i + 50]
-        ids_str = ",".join(batch)
-        url = (
-            f"{base_url}/videos?part=snippet,contentDetails"
-            f"&id={ids_str}&key={api_key}"
-        )
-        resp = requests.get(url, timeout=30)
-        if resp.status_code != 200:
-            print(f"Error fetching video details: {resp.status_code}")
-            continue
-
-        data = resp.json()
-        for item in data.get("items", []):
+        batch = ",".join(video_ids[i : i + 50])
+        data = api_get("videos", api_key, {"part": "snippet,contentDetails", "id": batch})
+        for item in data["items"]:
             snippet = item["snippet"]
             thumbnails = snippet.get("thumbnails", {})
             thumb_url = (
@@ -130,49 +135,42 @@ def fetch_playlist_api(playlist_id: str, api_key: str) -> list[dict]:
                 "thumbnail": thumb_url,
             })
 
-    return videos
+    return set(video_ids), videos
 
 
-def fetch_playlist_ytdlp(playlist_url: str) -> list[dict]:
-    """Fetch video metadata using yt-dlp (local fallback)."""
+def fetch_playlist_ytdlp(playlist_id: str) -> tuple[set[str], list[dict]]:
+    """The same through yt-dlp (local fallback)."""
     try:
         import yt_dlp
     except ImportError:
-        print("yt-dlp not installed. Install with: pip install yt-dlp")
-        return []
+        raise SyncError("yt-dlp is not installed (pip install yt-dlp), and no YOUTUBE_API_KEY is set") from None
 
-    ydl_opts = {
-        "quiet": True,
-        "no_warnings": True,
-        "extract_flat": False,
-        "ignoreerrors": True,
-        "no_download": True,
-    }
+    video_ids, videos = set(), []
+    try:
+        # The flat list names every video, private and deleted ones too
+        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "extract_flat": "in_playlist"}) as ydl:
+            info = ydl.extract_info(f"https://www.youtube.com/playlist?list={playlist_id}", download=False)
+        entries = [e for e in (info or {}).get("entries") or [] if e and e.get("id")]
+        video_ids = {e["id"] for e in entries}
 
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(playlist_url, download=False)
+        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True}) as ydl:
+            for entry in entries:
+                if entry.get("title") in ("[Private video]", "[Deleted video]"):
+                    continue
+                e = ydl.extract_info(f"https://www.youtube.com/watch?v={entry['id']}", download=False)
+                day = e.get("upload_date") or ""
+                videos.append({
+                    "id": entry["id"],
+                    "title": e.get("title", "Untitled"),
+                    "description": e.get("description", ""),
+                    "channel": e.get("channel", e.get("uploader", "")),
+                    "publishedAt": f"{day[:4]}-{day[4:6]}-{day[6:8]}" if len(day) == 8 else "",
+                    "thumbnail": e.get("thumbnail", ""),
+                })
+    except yt_dlp.utils.YoutubeDLError as e:
+        raise SyncError(f"yt-dlp: {type(e).__name__}") from None
 
-    if not info:
-        return []
-
-    videos = []
-    for e in info.get("entries", []):
-        if e is None:
-            continue
-        upload_date = e.get("upload_date", "")
-        published = ""
-        if upload_date and len(upload_date) == 8:
-            published = f"{upload_date[:4]}-{upload_date[4:6]}-{upload_date[6:8]}"
-        videos.append({
-            "id": e.get("id", ""),
-            "title": e.get("title", "Untitled"),
-            "description": e.get("description", ""),
-            "channel": e.get("channel", e.get("uploader", "")),
-            "publishedAt": published,
-            "thumbnail": e.get("thumbnail", ""),
-        })
-
-    return videos
+    return video_ids, videos
 
 
 def get_existing_video_ids() -> dict[str, Path]:
@@ -265,29 +263,38 @@ def write_recipe_mdx(video: dict, existing_ids: dict[str, Path]) -> bool:
     return True
 
 
-def main():
-    config = get_config()
-    playlist_id = config["playlist_id"]
-    api_key = config["api_key"]
+def max_removals() -> int:
+    """How many recipes one run may delete; the owner raises it by hand with SYNC_MAX_REMOVALS."""
+    value = os.environ.get("SYNC_MAX_REMOVALS") or "3"
+    if not value.isdecimal():
+        raise SyncError("SYNC_MAX_REMOVALS must be a whole number")
+    return int(value)
 
-    if api_key:
-        print(f"Fetching playlist {playlist_id} via YouTube Data API...")
-        videos = fetch_playlist_api(playlist_id, api_key)
+
+def sync():
+    """Fetch and check everything first; the folder is touched only after the last check."""
+    config = get_config()
+    limit = max_removals()
+
+    if config["api_key"]:
+        print("Fetching the playlist via YouTube Data API...")
+        playlist_video_ids, videos = fetch_playlist_api(config["playlist_id"], config["api_key"])
     else:
         print("No YOUTUBE_API_KEY set, falling back to yt-dlp...")
-        playlist_url = os.environ.get("YOUTUBE_PLAYLIST_URL", "")
-        if not playlist_url:
-            config_path = REPO_ROOT / "scripts" / "config.yaml"
-            if config_path.exists():
-                with open(config_path) as f:
-                    cfg = yaml.safe_load(f) or {}
-                    playlist_url = cfg.get("youtube_playlist_url", "")
-        videos = fetch_playlist_ytdlp(playlist_url)
+        playlist_video_ids, videos = fetch_playlist_ytdlp(config["playlist_id"])
 
-    print(f"Found {len(videos)} videos in playlist.")
+    if not playlist_video_ids:
+        raise SyncError("the playlist came back empty")
+    print(f"Found {len(playlist_video_ids)} videos in playlist, {len(videos)} with details.")
 
     existing_ids = get_existing_video_ids()
-    playlist_video_ids = {v.get("id", "") for v in videos if v.get("id")}
+    to_remove = {vid: path for vid, path in existing_ids.items() if vid not in playlist_video_ids}
+    if len(to_remove) > limit:
+        names = "".join(f"\n  {path.stem} ({vid})" for vid, path in sorted(to_remove.items()))
+        raise SyncError(
+            f"{len(to_remove)} recipes are no longer in the playlist, more than the limit of {limit} per run. "
+            f"If that is right, raise SYNC_MAX_REMOVALS by hand:{names}"
+        )
 
     # Add new videos
     new_count = 0
@@ -300,18 +307,23 @@ def main():
             print(f"  - Skipped (exists): {title}")
 
     # Remove recipes for videos no longer in the playlist
-    removed_count = 0
-    for vid_id, path in existing_ids.items():
-        if vid_id not in playlist_video_ids:
-            print(f"  x Removed (not in playlist): {path.stem}")
-            path.unlink()
-            # Also remove thumbnail if it exists
-            thumb = IMAGES_DIR / f"{path.stem}.jpg"
-            if thumb.exists():
-                thumb.unlink()
-            removed_count += 1
+    for path in to_remove.values():
+        print(f"  x Removed (not in playlist): {path.stem}")
+        path.unlink()
+        # Also remove thumbnail if it exists
+        thumb = IMAGES_DIR / f"{path.stem}.jpg"
+        if thumb.exists():
+            thumb.unlink()
 
-    print(f"\nDone. {new_count} new, {removed_count} removed.")
+    print(f"\nDone. {new_count} new, {len(to_remove)} removed.")
+
+
+def main():
+    try:
+        sync()
+    except SyncError as e:
+        print(f"Error: {e}\nNothing was written or removed.")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

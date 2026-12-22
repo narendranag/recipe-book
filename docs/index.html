@@ -465,6 +465,22 @@ renaming a YouTube file is safe. It also deletes the file of any video
 that has left the playlist. The Notes sync knows a note by the file
 <code>notes/&lt;slugified title&gt;.mdx</code>, so renaming a Notes file
 makes the next sync add it again.</p>
+<p>The YouTube sync checks everything before it writes or deletes a
+file. It exits non-zero, with the folder untouched, when:</p>
+<ul>
+<li>any YouTube call fails (a bad key, one page, one batch of details),
+or the playlist comes back empty;</li>
+<li>more than 3 recipes would be deleted. It prints the list. If the
+list is right, the owner raises the limit for one run:
+<code>gh workflow run sync-recipes.yml -f max_removals=&lt;n&gt;</code>,
+or <code>SYNC_MAX_REMOVALS=&lt;n&gt; make sync-youtube</code>.</li>
+</ul>
+<p>A private or deleted video that is still in the playlist keeps its
+recipe. After a failed fetch the workflow neither rewrites nor commits.
+<code>scripts/test_ingest_youtube.py</code> tests these guards, without
+the network, in <code>just test</code>. GitHub turns the schedule off
+when the repo has been quiet for 60 days;
+<code>gh workflow enable sync-recipes.yml</code> turns it back on.</p>
 <p>Repo secrets for the weekly sync: <code>YOUTUBE_PLAYLIST_URL</code>,
 <code>YOUTUBE_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>.</p>
 <h2 id="recipes-slugs">Slugs</h2>
@@ -491,7 +507,9 @@ notes and tags. The script keeps the source fields (<code>source</code>,
 <code>sourceUrl</code>, <code>youtubeVideoId</code>, <code>image</code>,
 <code>author</code>, <code>dateAdded</code>,
 <code>datePublished</code>), sets <code>rewritten: true</code>, and
-renames the file when the new title gives a new slug.</p>
+renames the file when the new title gives a new slug. A recipe whose
+rewrite fails waits for the next run; if every one fails, the script
+exits non-zero and the workflow commits nothing.</p>
 </article>
     <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><a href="#recipes-the-file">The file</a><a href="#recipes-the-sources">The sources</a><a href="#recipes-slugs">Slugs</a><a href="#recipes-the-rewrite">The rewrite</a></nav>
   </div>
@@ -557,9 +575,9 @@ skips the suite and is the owner's alone.</p>
 <p>The full suite is <code>just verify</code>
 (<code>scripts/verify.sh</code>): <code>just verify-suite</code> in a
 clean worktree of HEAD, once per code fingerprint. It runs the frozen
-install, typecheck, ESLint, the docs check and the build, which is the
-test. A pass is reused until something other than Markdown or
-<code>docs/</code> changes (<code>.github/ci/config</code>); recipes
+install, typecheck, ESLint, the docs check, the YouTube sync's guard
+test and the build. A pass is reused until something other than Markdown
+or <code>docs/</code> changes (<code>.github/ci/config</code>); recipes
 count as code, so a new one runs it again. There is no GitHub CI.</p>
 <p>The weekly sync (<a href="#recipes-the-sources">The sources</a>)
 still commits to <code>main</code> from GitHub, where nothing checks it.
@@ -574,7 +592,8 @@ suite. It is not shipped to the Worker: <code>cf deploy</code> has no
 <h2 id="deploy-commands">Commands</h2>
 <p>The <code>justfile</code> wraps these: <code>just setup</code>
 (<code>pnpm install --frozen-lockfile</code>), <code>just test</code>
-(the build), <code>just lint</code> (<code>tsc --noEmit</code>, ESLint,
+(the sync guard test and the build), <code>just lint</code>
+(<code>tsc --noEmit</code>, ESLint,
 <code>docs-build --check docs</code>), <code>just run</code>,
 <code>just build</code>, <code>just preview</code>,
 <code>just verify</code>, <code>just deploy</code> (then

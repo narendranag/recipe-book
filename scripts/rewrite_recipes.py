@@ -12,6 +12,7 @@ re-processing.
 """
 
 import os
+import re
 import sys
 import json
 import time
@@ -156,23 +157,29 @@ Return ONLY valid JSON with these exact keys:
 
 Do NOT include any text outside the JSON object. The "notes" field should contain any useful cooking tips from the original, or be empty."""
 
-    resp = httpx.post(
-        "https://api.anthropic.com/v1/messages",
-        headers={
-            "x-api-key": api_key,
-            "anthropic-version": "2023-06-01",
-            "content-type": "application/json",
-        },
-        json={
-            "model": "claude-haiku-4-5-20251001",
-            "max_tokens": 2000,
-            "messages": [{"role": "user", "content": prompt}],
-        },
-        timeout=30,
-    )
+    try:
+        resp = httpx.post(
+            "https://api.anthropic.com/v1/messages",
+            headers={
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            json={
+                "model": "claude-haiku-4-5-20251001",
+                "max_tokens": 2000,
+                "messages": [{"role": "user", "content": prompt}],
+            },
+            timeout=30,
+        )
+    except httpx.HTTPError as e:
+        print(f"    API error: {type(e).__name__}")
+        return {}
 
     if resp.status_code != 200:
-        print(f"    API error {resp.status_code}: {resp.text[:200]}")
+        # CI logs are public: an error can name the organization's ID
+        message = re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27}", "<id>", resp.text)
+        print(f"    API error {resp.status_code}: {message[:200]}")
         return {}
 
     data = resp.json()
@@ -195,7 +202,6 @@ Do NOT include any text outside the JSON object. The "notes" field should contai
 
 def slugify(text: str) -> str:
     """Convert text to URL-safe slug."""
-    import re
     slug = text.lower().strip()
     slug = re.sub(r"[^\w\s-]", "", slug)
     slug = re.sub(r"[\s_]+", "-", slug)
@@ -303,6 +309,9 @@ def main():
             time.sleep(0.5)
 
     print(f"\nDone. {success} rewritten, {failed} failed.")
+    if not success:
+        print("Error: every rewrite failed.")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

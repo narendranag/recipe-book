@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: '0 6 * * 1' # Weekly on Monday at 6am UTC
   workflow_dispatch: # Manual trigger
+    inputs:
+      max_removals:
+        description: Most recipes this run may delete
+        default: '3'
 
 permissions:
   contents: write
@@ -11,24 +15,27 @@ permissions:
 jobs:
   sync-youtube:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
       - name: Install dependencies
         run: pip install -r scripts/requirements.txt httpx
 
+      # Exits non-zero on any doubt; every later step runs only if this one passed.
       - name: Fetch YouTube recipes
         run: cd scripts && python ingest_youtube.py
         env:
           YOUTUBE_PLAYLIST_URL: ${{ secrets.YOUTUBE_PLAYLIST_URL }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          SYNC_MAX_REMOVALS: ${{ inputs.max_removals || '3' }}
 
       - name: Rewrite unprocessed recipes
         run: cd scripts && python rewrite_recipes.py
