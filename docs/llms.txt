@@ -9,7 +9,7 @@ Read AGENTS.md first for conventions.
 
 - [01 Overview](01-overview.md): What the recipe site is, how it is put together, and what is in and out of scope.
 - [02 Recipes](02-recipes.md): The recipe file format, the three sources and their syncs, the slug rule, and the Claude rewrite.
-- [03 Deploy](03-deploy.md): How the site is hosted on Cloudflare Workers, how a push deploys it, and how to check a deploy.
+- [03 Deploy](03-deploy.md): How the site is hosted on Cloudflare Workers, how `just deploy` ships it, and how to check a deploy.
 
 ## Machine-readable data
 

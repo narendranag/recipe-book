@@ -149,9 +149,9 @@
       "id": "deploy",
       "title": "Deploy",
       "order": 3,
-      "summary": "How the site is hosted on Cloudflare Workers, how a push deploys it, and how to check a deploy.",
+      "summary": "How the site is hosted on Cloudflare Workers, how `just deploy` ships it, and how to check a deploy.",
       "status": "stable",
-      "updated": "2026-12-09",
+      "updated": "2026-12-22",
       "audience": [
         "developers"
       ],

@@ -51,5 +51,5 @@ Out of scope: accounts, comments, editing in the browser, a database, and any ru
 
 ## What stays hard
 
-- Every push to `main` deploys, including the sync bots' commits, so a bad recipe file reaches production unless the build fails on it.
+- A push to `main` does not deploy: recipes the weekly sync commits wait there until the next `just deploy`, whose suite builds every page and refuses a bad recipe file.
 - Slugs are one namespace across all sources. Two recipes with the same title from different sources clash; see [Slugs](02-recipes.md#slugs).

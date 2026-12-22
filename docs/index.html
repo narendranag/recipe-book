@@ -164,7 +164,7 @@ rewrite</td>
 </tr>
 <tr>
 <td><a href="#deploy">03 Deploy</a></td>
-<td>Hosting on Workers, the deploy workflow, checking a deploy</td>
+<td>Hosting on Workers, the local gate, checking a deploy</td>
 <td>Developers</td>
 </tr>
 </tbody>
@@ -315,9 +315,9 @@ and any runtime environment variable. Every change to a recipe is a
 commit and a rebuild.</p>
 <h2 id="overview-what-stays-hard">What stays hard</h2>
 <ul>
-<li>Every push to <code>main</code> deploys, including the sync bots'
-commits, so a bad recipe file reaches production unless the build fails
-on it.</li>
+<li>A push to <code>main</code> does not deploy: recipes the weekly sync
+commits wait there until the next <code>just deploy</code>, whose suite
+builds every page and refuses a bad recipe file.</li>
 <li>Slugs are one namespace across all sources. Two recipes with the
 same title from different sources clash; see <a
 href="#recipes-slugs">Slugs</a>.</li>
@@ -440,7 +440,8 @@ then</td>
 (<code>scripts/ingest_youtube.py</code>): one file per playlist video,
 parsed from its description, thumbnail saved</td>
 <td>Weekly in <code>.github/workflows/sync-recipes.yml</code>, Monday
-06:00 UTC, which also rewrites and commits to <code>main</code></td>
+06:00 UTC, which also rewrites and commits to <code>main</code>; live at
+the next <code>just deploy</code></td>
 </tr>
 <tr>
 <td><code>notes</code></td>
@@ -500,8 +501,8 @@ renames the file when the new title gives a new slug.</p>
 <section class="doc" id="deploy" data-title="Deploy">
   <header class="doc-meta">
     <div class="chips"><span class="chip status-stable">stable</span><span class="chip">developers</span></div>
-    <p class="summary">How the site is hosted on Cloudflare Workers, how a push deploys it, and how to check a deploy.</p>
-    <p class="meta-line">Updated 2026-12-09 &middot; Source <a href="03-deploy.md">03-deploy.md</a> &middot; Read first: <a href="#index">recipe-book documentation</a>, <a href="#overview">Overview</a></p>
+    <p class="summary">How the site is hosted on Cloudflare Workers, how `just deploy` ships it, and how to check a deploy.</p>
+    <p class="meta-line">Updated 2026-12-22 &middot; Source <a href="03-deploy.md">03-deploy.md</a> &middot; Read first: <a href="#index">recipe-book documentation</a>, <a href="#overview">Overview</a></p>
   </header>
   <div class="doc-grid">
     <article><h1 id="deploy-deploy">Deploy</h1>
@@ -546,29 +547,38 @@ a page the Worker renders itself (an unknown slug, which answers 404)
 still sees every recipe. A new recipe needs a rebuild.</p>
 <h2 id="deploy-how-a-change-reaches-production">How a change reaches
 production</h2>
-<p><code>.github/workflows/deploy.yml</code> runs
-<code>pnpm run build</code> and <code>cf deploy --prebuilt</code> on
-every push to <code>main</code>, using the repo secrets
-<code>CLOUDFLARE_API_TOKEN</code> and
-<code>CLOUDFLARE_ACCOUNT_ID</code>. The sync bots push to
-<code>main</code> too (see <a href="#recipes-the-sources">The
-sources</a>), so their recipes deploy without review. Work that isn't
-ready goes on a branch.</p>
-<p>CI is <code>.github/workflows/ci.yml</code> (fleet-ci 4, from
-<code>ci-sync . --kind web</code>, adapted to this repo): the
-test-change check, lint, typecheck and the build, on any push or pull
-request that changes more than Markdown or <code>docs/</code>.
-<code>just deploy</code> refuses unless that run is green for the commit
-(<code>scripts/ci-green.sh</code>). <code>just setup</code> turns on the
-pre-push and gitleaks hooks in <code>.githooks/</code>.</p>
+<p><code>just deploy</code>, run by hand, is the only way to production;
+a push to <code>main</code> does not deploy. It goes through the local
+gate, <code>scripts/ship-gate.sh prod</code>: on <code>main</code>,
+clean, equal to <code>origin/main</code>, and with the full suite passed
+for this code. Then it runs the build, <code>cf deploy --prebuilt</code>
+and <code>just smoke</code>. <code>just deploy --skip-verify</code>
+skips the suite and is the owner's alone.</p>
+<p>The full suite is <code>just verify</code>
+(<code>scripts/verify.sh</code>): <code>just verify-suite</code> in a
+clean worktree of HEAD, once per code fingerprint. It runs the frozen
+install, typecheck, ESLint, the docs check and the build, which is the
+test. A pass is reused until something other than Markdown or
+<code>docs/</code> changes (<code>.github/ci/config</code>); recipes
+count as code, so a new one runs it again. There is no GitHub CI.</p>
+<p>The weekly sync (<a href="#recipes-the-sources">The sources</a>)
+still commits to <code>main</code> from GitHub, where nothing checks it.
+<strong>Those recipes go live at the next
+<code>just deploy</code></strong> (<code>git pull</code> first), and the
+suite refuses a broken one.</p>
+<p>The gate prints <code>E2E_STATUS=none</code>, because there is no E2E
+suite. It is not shipped to the Worker: <code>cf deploy</code> has no
+<code>--var</code>.</p>
+<p><code>just setup</code> turns on the pre-push and gitleaks hooks in
+<code>.githooks/</code>.</p>
 <h2 id="deploy-commands">Commands</h2>
 <p>The <code>justfile</code> wraps these: <code>just setup</code>
 (<code>pnpm install --frozen-lockfile</code>), <code>just test</code>
 (the build), <code>just lint</code> (<code>tsc --noEmit</code>, ESLint,
 <code>docs-build --check docs</code>), <code>just run</code>,
 <code>just build</code>, <code>just preview</code>,
-<code>just deploy</code> (then <code>just smoke</code>),
-<code>just smoke</code>.</p>
+<code>just verify</code>, <code>just deploy</code> (then
+<code>just smoke</code>), <code>just smoke</code>.</p>
 <h2 id="deploy-health-check">Health check</h2>
 <p><code>GET /api/health</code>
 (<code>src/app/api/health/route.ts</code>) answers 200
@@ -576,10 +586,9 @@ pre-push and gitleaks hooks in <code>.githooks/</code>.</p>
 <code>Cache-Control: no-store</code>. It is the one route rendered per
 request; it reads nothing, because the site has no database, secrets or
 runtime env. The sha is baked in at build by <code>next.config.ts</code>
-(<code>GITHUB_SHA</code> in CI, <code>git rev-parse HEAD</code>
-locally). <code>ops-check</code> polls it hourly on the Studio;
-<code>just smoke</code> checks it on production, or on
-<code>SMOKE_URL</code> (for example
+(<code>git rev-parse HEAD</code>). <code>ops-check</code> polls it
+hourly on the Studio; <code>just smoke</code> checks it on production,
+or on <code>SMOKE_URL</code> (for example
 <code>SMOKE_URL=http://localhost:8787 just smoke</code> against
 <code>just preview</code>).</p>
 <h2 id="deploy-errors">Errors</h2>

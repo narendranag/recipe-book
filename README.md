@@ -58,6 +58,6 @@ tags: ["tag1", "tag2"]
 
 ## Deployment
 
-Deployed on Cloudflare Workers via vinext and `cf`; `.github/workflows/deploy.yml` deploys on every push to `main` (`pnpm run deploy` by hand). A GitHub Action runs weekly to sync new YouTube recipes.
+Deployed on Cloudflare Workers via vinext and `cf`; `just deploy` ships `main` once the full local suite (`just verify`) has passed for its code. A push does not deploy. A GitHub Action runs weekly to sync new YouTube recipes; they go live at the next `just deploy`.
 
 Add `YOUTUBE_PLAYLIST_URL` as a GitHub repo secret for automated syncing.

@@ -42,7 +42,7 @@ A recipe is an `.mdx` file in `content/recipes/youtube/`, `content/recipes/notes
 
 | Source    | How a recipe arrives                                                                                       | Runs                                         |
 | --------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `youtube` | `make sync-youtube` (`scripts/ingest_youtube.py`): one file per playlist video, parsed from its description, thumbnail saved | Weekly in `.github/workflows/sync-recipes.yml`, Monday 06:00 UTC, which also rewrites and commits to `main` |
+| `youtube` | `make sync-youtube` (`scripts/ingest_youtube.py`): one file per playlist video, parsed from its description, thumbnail saved | Weekly in `.github/workflows/sync-recipes.yml`, Monday 06:00 UTC, which also rewrites and commits to `main`; live at the next `just deploy` |
 | `notes`   | `make sync-notes`: `scripts/export_notes.applescript` exports the Apple Notes "Recipes" folder, `scripts/ingest_notes.py` writes the files | By hand on the Studio: `make sync-notes`, or `scripts/sync-notes.sh`, which also rewrites, commits and pushes. No machine runs it on a schedule (no launchd job) |
 | `manual`  | A file written by hand in `content/recipes/manual/`                                                        | By hand                                      |
 

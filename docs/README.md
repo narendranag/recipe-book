@@ -27,7 +27,7 @@ recipe-book is Nag Family Recipes, a NYT Cooking–style recipe site for the fam
 | ------------------------------- | ----------------------------------------------------------------- | ---------- |
 | [01 Overview](01-overview.md)   | What the site is, how it is put together, what is out of scope    | Everyone   |
 | [02 Recipes](02-recipes.md)     | The recipe file format, the three sources, slugs and the rewrite  | Developers |
-| [03 Deploy](03-deploy.md)       | Hosting on Workers, the deploy workflow, checking a deploy        | Developers |
+| [03 Deploy](03-deploy.md)       | Hosting on Workers, the local gate, checking a deploy             | Developers |
 
 ## Terms used throughout
 

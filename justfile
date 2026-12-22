@@ -27,10 +27,28 @@ lint:
 preview:
     pnpm run preview
 
-# vinext build + `cf deploy --prebuilt` to Workers. A push to main already does this (.github/workflows/deploy.yml).
-# Refuses unless `ci` is green on main for this commit. No E2E suite yet, so no scripts/e2e-deploy.sh step.
-deploy:
-    scripts/ci-green.sh
+# The full local suite, run in a clean worktree of HEAD by `just verify` (scripts/verify.sh), once per code
+# fingerprint: install, types, ESLint and the docs standard, then the build, which is the test. Recipes count as code.
+# No E2E suite yet: with one, add `scripts/e2e-deploy.sh --force` as the last step.
+verify-suite:
+    pnpm install --frozen-lockfile
+    just lint
+    just test
+
+# The full suite once for this code (HEAD, committed and clean): skipped when this code already passed, reruns with
+# --force. `just deploy` calls it through scripts/ship-gate.sh.
+verify *args:
+    scripts/verify.sh {{ args }}
+
+# Production, and the only way there: main, clean and pushed, with the full local suite passed for this code
+# (scripts/ship-gate.sh prod); then vinext build + `cf deploy --prebuilt` to Workers, and smoke. Recipes that the sync
+# commits to main go live here: `git pull` first.
+# `just deploy --skip-verify` is the owner's alone (the gate refuses it in a Claude session).
+# The gate's E2E_STATUS line is printed, not shipped: `cf deploy` has no --var.
+deploy $skip_verify="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    scripts/ship-gate.sh prod ${skip_verify:+"$skip_verify"}
     secrets exec --only CLOUDFLARE_API_TOKEN=env.cloudflare_api_token,CLOUDFLARE_ACCOUNT_ID=env.cloudflare_account_id -- pnpm run deploy
     just smoke
 

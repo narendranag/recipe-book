@@ -2,9 +2,9 @@
 id: deploy
 title: Deploy
 order: 3
-summary: "How the site is hosted on Cloudflare Workers, how a push deploys it, and how to check a deploy."
+summary: "How the site is hosted on Cloudflare Workers, how `just deploy` ships it, and how to check a deploy."
 status: stable
-updated: 2026-12-09
+updated: 2026-12-22
 audience: [developers]
 depends_on: [index, overview]
 related: [recipes]
@@ -32,17 +32,23 @@ Every page is prerendered at build time and served from Workers Static Assets. `
 
 ## How a change reaches production
 
-`.github/workflows/deploy.yml` runs `pnpm run build` and `cf deploy --prebuilt` on every push to `main`, using the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The sync bots push to `main` too (see [The sources](02-recipes.md#the-sources)), so their recipes deploy without review. Work that isn't ready goes on a branch.
+`just deploy`, run by hand, is the only way to production; a push to `main` does not deploy. It goes through the local gate, `scripts/ship-gate.sh prod`: on `main`, clean, equal to `origin/main`, and with the full suite passed for this code. Then it runs the build, `cf deploy --prebuilt` and `just smoke`. `just deploy --skip-verify` skips the suite and is the owner's alone.
 
-CI is `.github/workflows/ci.yml` (fleet-ci 4, from `ci-sync . --kind web`, adapted to this repo): the test-change check, lint, typecheck and the build, on any push or pull request that changes more than Markdown or `docs/`. `just deploy` refuses unless that run is green for the commit (`scripts/ci-green.sh`). `just setup` turns on the pre-push and gitleaks hooks in `.githooks/`.
+The full suite is `just verify` (`scripts/verify.sh`): `just verify-suite` in a clean worktree of HEAD, once per code fingerprint. It runs the frozen install, typecheck, ESLint, the docs check and the build, which is the test. A pass is reused until something other than Markdown or `docs/` changes (`.github/ci/config`); recipes count as code, so a new one runs it again. There is no GitHub CI.
+
+The weekly sync ([The sources](02-recipes.md#the-sources)) still commits to `main` from GitHub, where nothing checks it. **Those recipes go live at the next `just deploy`** (`git pull` first), and the suite refuses a broken one.
+
+The gate prints `E2E_STATUS=none`, because there is no E2E suite. It is not shipped to the Worker: `cf deploy` has no `--var`.
+
+`just setup` turns on the pre-push and gitleaks hooks in `.githooks/`.
 
 ## Commands
 
-The `justfile` wraps these: `just setup` (`pnpm install --frozen-lockfile`), `just test` (the build), `just lint` (`tsc --noEmit`, ESLint, `docs-build --check docs`), `just run`, `just build`, `just preview`, `just deploy` (then `just smoke`), `just smoke`.
+The `justfile` wraps these: `just setup` (`pnpm install --frozen-lockfile`), `just test` (the build), `just lint` (`tsc --noEmit`, ESLint, `docs-build --check docs`), `just run`, `just build`, `just preview`, `just verify`, `just deploy` (then `just smoke`), `just smoke`.
 
 ## Health check
 
-`GET /api/health` (`src/app/api/health/route.ts`) answers 200 `{"ok": true, "version": "<git sha>"}` with `Cache-Control: no-store`. It is the one route rendered per request; it reads nothing, because the site has no database, secrets or runtime env. The sha is baked in at build by `next.config.ts` (`GITHUB_SHA` in CI, `git rev-parse HEAD` locally). `ops-check` polls it hourly on the Studio; `just smoke` checks it on production, or on `SMOKE_URL` (for example `SMOKE_URL=http://localhost:8787 just smoke` against `just preview`).
+`GET /api/health` (`src/app/api/health/route.ts`) answers 200 `{"ok": true, "version": "<git sha>"}` with `Cache-Control: no-store`. It is the one route rendered per request; it reads nothing, because the site has no database, secrets or runtime env. The sha is baked in at build by `next.config.ts` (`git rev-parse HEAD`). `ops-check` polls it hourly on the Studio; `just smoke` checks it on production, or on `SMOKE_URL` (for example `SMOKE_URL=http://localhost:8787 just smoke` against `just preview`).
 
 ## Errors
 
