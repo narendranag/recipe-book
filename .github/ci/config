@@ -2,7 +2,7 @@
 # The fleet's ci-sync never overwrites it (docs/CI.md, "The shared files"). Plain shell: assignments only.
 #
 # FLEET_CI is the version of the shared CI files (scripts/, the pre-push hook) this repo carries.
-FLEET_CI=7
+FLEET_CI=8
 #
 # The folder that holds the app (package.json, justfile, playwright config) when it is not the repo root, e.g. a Jekyll
 # site with the app in studio/. The git-level files (this config, scripts/ci-lib.sh and the
