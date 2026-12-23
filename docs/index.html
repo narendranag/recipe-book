@@ -576,19 +576,22 @@ skips the suite and is the owner's alone.</p>
 (<code>scripts/verify.sh</code>): <code>just verify-suite</code> in a
 clean worktree of HEAD, once per code fingerprint. It runs the frozen
 install, typecheck, ESLint, the docs check, the YouTube sync's guard
-test and the build. A pass is reused until something other than Markdown
-or <code>docs/</code> changes (<code>.github/ci/config</code>); recipes
+test and the build, then the Playwright suite (<code>e2e/</code>,
+Chromium and WebKit) against that build under workerd: search to a
+recipe page, a category page, and an accessibility check of each page
+visited. A pass is reused until something other than Markdown or
+<code>docs/</code> changes (<code>.github/ci/config</code>); recipes
 count as code, so a new one runs it again. There is no GitHub CI.</p>
 <p>The weekly sync (<a href="#recipes-the-sources">The sources</a>)
 still commits to <code>main</code> from GitHub, where nothing checks it.
 <strong>Those recipes go live at the next
 <code>just deploy</code></strong> (<code>git pull</code> first), and the
 suite refuses a broken one.</p>
-<p>The gate prints <code>E2E_STATUS=none</code>, because there is no E2E
-suite. It is not shipped to the Worker: <code>cf deploy</code> has no
+<p>The gate prints the suite's result as <code>E2E_STATUS</code>. It is
+not shipped to the Worker: <code>cf deploy</code> has no
 <code>--var</code>.</p>
 <p><code>just setup</code> turns on the pre-push and gitleaks hooks in
-<code>.githooks/</code>.</p>
+<code>.githooks/</code> and installs Playwright's browsers.</p>
 <h2 id="deploy-commands">Commands</h2>
 <p>The <code>justfile</code> wraps these: <code>just setup</code>
 (<code>pnpm install --frozen-lockfile</code>), <code>just test</code>
@@ -596,6 +599,7 @@ suite. It is not shipped to the Worker: <code>cf deploy</code> has no
 (<code>tsc --noEmit</code>, ESLint,
 <code>docs-build --check docs</code>), <code>just run</code>,
 <code>just build</code>, <code>just preview</code>,
+<code>just e2e</code> (the Playwright suite on port 4318),
 <code>just verify</code>, <code>just deploy</code> (then
 <code>just smoke</code>), <code>just smoke</code>.</p>
 <h2 id="deploy-health-check">Health check</h2>

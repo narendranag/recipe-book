@@ -3,6 +3,7 @@
 setup:
     pnpm install --frozen-lockfile
     git config core.hooksPath .githooks
+    pnpm exec playwright install chromium webkit
 
 # vinext dev server in workerd (`cf dev`).
 dev:
@@ -29,13 +30,22 @@ lint:
 preview:
     pnpm run preview
 
+# End to end in Chromium and WebKit, against the build under workerd (port 4318).
+e2e:
+    heavy -- pnpm exec playwright test
+
+# The E2E suite in deploy mode: a fresh server on its own port, one suite at a time, stamping this commit on success.
+e2e-full:
+    scripts/e2e-deploy.sh --force
+
 # The full local suite, run in a clean worktree of HEAD by `just verify` (scripts/verify.sh), once per code
-# fingerprint: install, types, ESLint and the docs standard, then the sync guard test and the build. Recipes count as code.
-# No E2E suite yet: with one, add `scripts/e2e-deploy.sh --force` as the last step.
+# fingerprint: install, types, ESLint and the docs standard, the sync guard test and the build, then the E2E suite
+# on that build. Recipes count as code.
 verify-suite:
     pnpm install --frozen-lockfile
     just lint
     just test
+    E2E_PREBUILT=1 scripts/e2e-deploy.sh --force
 
 # The full suite once for this code (HEAD, committed and clean): skipped when this code already passed, reruns with
 # --force. `just deploy` calls it through scripts/ship-gate.sh.
